@@ -1,0 +1,3005 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>After the Skip - Globe Prototype</title>
+  <style>
+    :root {
+      --bg: #020403;
+      --ink: #d8ffe2;
+      --muted: #70a97f;
+      --line: rgba(105, 255, 145, .24);
+      --panel: rgba(4, 14, 8, .78);
+      --hot: #43ff75;
+      --aqua: #88ff9d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(67,255,117,.055) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(67,255,117,.04) 1px, transparent 1px),
+        radial-gradient(circle at 50% 46%, rgba(67,255,117,.13), transparent 42%),
+        var(--bg);
+      background-size: 34px 34px, 34px 34px, auto, auto;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle, rgba(67,255,117,.32) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(216,255,226,.18) 0 1px, transparent 1.5px);
+      background-size: 150px 150px, 240px 240px;
+      background-position: 18px 34px, 88px 118px;
+      opacity: .22;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .case-card {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 20;
+      width: min(1180px, calc(100vw - 42px));
+      max-height: calc(100vh - 42px);
+      overflow: auto;
+      transform: translate(-50%, -48%) scale(.98);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      box-shadow: 0 0 0 1px rgba(67,255,117,.08), 0 0 34px rgba(67,255,117,.16);
+    }
+
+    .case-card.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .case-card::before {
+      content: "";
+      position: fixed;
+      inset: -100vh -100vw;
+      z-index: -1;
+      background: rgba(0, 0, 0, .72);
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 7px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 500;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    p {
+      margin: 0;
+      color: #aef7bf;
+      line-height: 1.48;
+      font-size: 12px;
+    }
+
+    .case-shell {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.35fr) minmax(300px, .65fr);
+      gap: 18px;
+    }
+
+    .video-frame {
+      min-height: 470px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(67,255,117,.045) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(67,255,117,.035) 1px, transparent 1px),
+        rgba(0, 0, 0, .58);
+      background-size: 26px 26px;
+      color: rgba(216,255,226,.66);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .video-frame iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 470px;
+      border: 0;
+      display: block;
+    }
+
+    .video-frame strong {
+      display: block;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .video-frame span {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .dossier-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: rgba(4, 14, 8, .54);
+    }
+
+    .case-title {
+      margin: 0 0 14px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 500;
+      font-size: clamp(30px, 4vw, 54px);
+      line-height: .96;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .field {
+      min-height: 66px;
+      border: 1px solid rgba(105,255,145,.16);
+      border-radius: 6px;
+      padding: 9px;
+      background: rgba(67,255,117,.045);
+    }
+
+    .field.wide {
+      grid-column: 1 / -1;
+    }
+
+    .field b {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 6px;
+    }
+
+    .field span {
+      color: #d8ffe2;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .case-study-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .study-section {
+      min-height: 138px;
+      border: 1px solid rgba(105,255,145,.18);
+      border-radius: 8px;
+      padding: 12px;
+      background: rgba(67,255,117,.045);
+    }
+
+    .study-section b {
+      display: block;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 9px;
+    }
+
+    .study-section span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      border: 1px solid rgba(105,255,145,.26);
+      border-radius: 999px;
+      padding: 6px 8px;
+      color: #d8ffe2;
+      background: rgba(67,255,117,.055);
+      font-size: 11px;
+    }
+
+    .source-link {
+      color: var(--hot);
+      text-decoration: none;
+    }
+
+    .source-link:hover {
+      color: var(--ink);
+    }
+
+    .compass-nav {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 12;
+      width: 82px;
+      height: 82px;
+    }
+
+    .compass-nav::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+    }
+
+    .compass-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 58px;
+      height: 58px;
+      transform: translate(-50%, -50%);
+      border: 1px solid rgba(105,255,145,.56);
+      border-radius: 50%;
+      background: rgba(4, 14, 8, .82);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(67,255,117,.2);
+    }
+
+    .compass-hint {
+      position: absolute;
+      right: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(216,255,226,.52);
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+
+    .compass-nav:hover .compass-hint,
+    .compass-nav:focus-within .compass-hint,
+    .compass-nav.open .compass-hint {
+      opacity: .22;
+    }
+
+    .compass-core::before,
+    .compass-core::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(105,255,145,.62);
+      transform: translate(-50%, -50%);
+    }
+
+    .compass-core::before {
+      width: 1px;
+      height: 42px;
+    }
+
+    .compass-core::after {
+      width: 42px;
+      height: 1px;
+    }
+
+    .compass-core span {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      background: radial-gradient(circle, rgba(4,14,8,.96) 0 42%, transparent 44%);
+    }
+
+    .compass-link {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      min-width: 96px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: rgba(4, 14, 8, .86);
+      color: var(--ink);
+      box-shadow: 0 0 18px rgba(67,255,117,.12);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(.92);
+      transition: opacity .18s ease, transform .22s cubic-bezier(.2,.8,.2,1), background .16s ease;
+      font-size: 12px;
+    }
+
+    .compass-link.north {
+      transform: translate(-50%, -282px) scale(.92);
+    }
+
+    .compass-link.east {
+      transform: translate(-50%, -214px) scale(.92);
+    }
+
+    .compass-link.south {
+      transform: translate(-50%, -146px) scale(.92);
+    }
+
+    .compass-link.west {
+      transform: translate(-50%, -78px) scale(.92);
+    }
+
+    .compass-link:hover,
+    .compass-link.active {
+      background: rgba(67,255,117,.14);
+    }
+
+    .compass-nav:hover .compass-link,
+    .compass-nav:focus-within .compass-link,
+    .compass-nav.open .compass-link {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .compass-nav:hover .compass-link.north,
+    .compass-nav:focus-within .compass-link.north,
+    .compass-nav.open .compass-link.north {
+      transform: translate(-50%, -282px) scale(1);
+    }
+
+    .compass-nav:hover .compass-link.east,
+    .compass-nav:focus-within .compass-link.east,
+    .compass-nav.open .compass-link.east {
+      transform: translate(-50%, -214px) scale(1);
+    }
+
+    .compass-nav:hover .compass-link.south,
+    .compass-nav:focus-within .compass-link.south,
+    .compass-nav.open .compass-link.south {
+      transform: translate(-50%, -146px) scale(1);
+    }
+
+    .compass-nav:hover .compass-link.west,
+    .compass-nav:focus-within .compass-link.west,
+    .compass-nav.open .compass-link.west {
+      transform: translate(-50%, -78px) scale(1);
+    }
+
+    .compass-needle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 10px;
+      height: 72px;
+      transform: translate(-50%, -50%) rotate(24deg);
+      transform-origin: center;
+      pointer-events: none;
+    }
+
+    .compass-needle::before,
+    .compass-needle::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: translateX(-50%);
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+    }
+
+    .compass-needle::before {
+      top: 0;
+      border-bottom: 34px solid #43ff75;
+    }
+
+    .compass-needle::after {
+      bottom: 0;
+      border-top: 34px solid rgba(216,255,226,.38);
+    }
+
+    .page-view {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      overflow: auto;
+      padding: 110px clamp(22px, 6vw, 86px) 52px;
+      background:
+        linear-gradient(90deg, rgba(67,255,117,.055) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(67,255,117,.04) 1px, transparent 1px),
+        rgba(2,4,3,.96);
+      background-size: 34px 34px;
+    }
+
+    .page-view.active {
+      display: block;
+    }
+
+    .page-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .page-kicker {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+
+    .page-view h2 {
+      margin: 0 0 18px;
+      max-width: 820px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 500;
+      font-size: clamp(38px, 5.6vw, 83px);
+      line-height: .92;
+    }
+
+    .page-lead {
+      max-width: 680px;
+      color: #aef7bf;
+      font-size: clamp(14px, 1.6vw, 18px);
+      line-height: 1.55;
+      margin-bottom: 32px;
+    }
+
+    .info-page {
+      color: #f2efe4;
+    }
+
+    .info-page .page-kicker {
+      color: #d4b64f;
+      letter-spacing: .28em;
+    }
+
+    .info-page .page-kicker::after {
+      content: "";
+      display: inline-block;
+      width: 52px;
+      height: 1px;
+      margin-left: 14px;
+      vertical-align: middle;
+      background: #d4b64f;
+    }
+
+    .info-title {
+      color: #f2efe4;
+      font-family: "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1.18;
+    }
+
+    .info-title em {
+      color: #d4b64f;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .info-copy {
+      max-width: 980px;
+      margin-top: 52px;
+      color: rgba(242,239,228,.52);
+      font-size: clamp(15px, 1.7vw, 19px);
+      font-weight: 650;
+      line-height: 2;
+    }
+
+    .info-copy p {
+      margin: 0 0 30px;
+    }
+
+    .info-divider {
+      height: 1px;
+      margin: 48px 0;
+      background: rgba(242,239,228,.12);
+    }
+
+    .info-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+    }
+
+    .info-stat {
+      min-height: 150px;
+      border: 1px solid rgba(242,239,228,.12);
+      border-radius: 6px;
+      padding: 24px 26px;
+      background: rgba(255,255,255,.015);
+    }
+
+    .info-stat strong {
+      display: block;
+      color: #d4b64f;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 5vw, 56px);
+      font-weight: 600;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .info-stat b {
+      display: block;
+      color: rgba(242,239,228,.42);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .info-stat span {
+      color: rgba(242,239,228,.34);
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.55;
+    }
+
+    .info-source-title,
+    .info-maker-title {
+      color: rgba(242,239,228,.28);
+      font-size: 13px;
+      font-weight: 650;
+      margin-bottom: 14px;
+    }
+
+    .info-source-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .info-source-list span {
+      border: 1px solid rgba(242,239,228,.12);
+      border-radius: 4px;
+      padding: 8px 20px;
+      color: rgba(242,239,228,.32);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      background: rgba(255,255,255,.012);
+    }
+
+    .info-maker {
+      color: rgba(242,239,228,.38);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .timeline-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 18px;
+    }
+
+    .era-mark {
+      min-height: 92px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px;
+      background: rgba(67,255,117,.06);
+    }
+
+    .era-mark b {
+      display: block;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .era-mark span {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    .discover-flow {
+      display: grid;
+      gap: 18px;
+      margin-top: 28px;
+      padding-bottom: 28px;
+    }
+
+    .discover-chapter {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, .38);
+      overflow: hidden;
+    }
+
+    .chapter-head {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 14px;
+      padding: 18px;
+      border-bottom: 1px solid rgba(105,255,145,.14);
+    }
+
+    .chapter-num {
+      color: var(--hot);
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .chapter-title {
+      margin: 0 0 6px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.08;
+    }
+
+    .chapter-title em {
+      color: var(--hot);
+      font-style: italic;
+    }
+
+    .chapter-sub {
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .chapter-question {
+      display: inline-flex;
+      margin-top: 10px;
+      border: 1px solid rgba(105,255,145,.16);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: rgba(216,255,226,.72);
+      font-size: 10px;
+      line-height: 1.35;
+      background: rgba(67,255,117,.04);
+    }
+
+    .viz-box {
+      padding: 16px;
+      background: rgba(0,0,0,.34);
+    }
+
+    .country-shift {
+      display: grid;
+      gap: 16px;
+    }
+
+    .shift-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .shift-label {
+      color: rgba(216,255,226,.42);
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .shift-year {
+      color: var(--hot);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .shift-field {
+      display: grid;
+      gap: 9px;
+    }
+
+    .shift-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: -6px;
+    }
+
+    .shift-button {
+      border: 1px solid rgba(105,255,145,.16);
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(0,0,0,.26);
+      color: rgba(216,255,226,.56);
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .shift-button.active,
+    .shift-button:hover {
+      color: var(--ink);
+      border-color: rgba(105,255,145,.42);
+      background: rgba(67,255,117,.1);
+    }
+
+    .shift-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 42px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .shift-country {
+      color: rgba(216,255,226,.82);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .shift-track {
+      height: 16px;
+      border: 1px solid rgba(105,255,145,.13);
+      border-radius: 999px;
+      background: rgba(67,255,117,.035);
+      overflow: hidden;
+    }
+
+    .shift-fill {
+      width: var(--w);
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(67,255,117,.28), rgba(216,255,226,.86));
+      box-shadow: 0 0 14px rgba(67,255,117,.22);
+      transition: width .32s ease;
+    }
+
+    .shift-score {
+      color: rgba(216,255,226,.48);
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .shift-caption {
+      min-height: 38px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .discover-timeline {
+      position: relative;
+    }
+
+    .discover-scrub {
+      width: 100%;
+      accent-color: var(--hot);
+      margin: 12px 0;
+    }
+
+    .discover-bars {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+      height: 154px;
+      margin-top: 14px;
+    }
+
+    .bar-item {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 122px auto;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .discover-bar {
+      position: relative;
+      width: 100%;
+      min-width: 8px;
+      height: var(--h);
+      border-radius: 3px 3px 0 0;
+      background: var(--c);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--c), transparent 62%);
+      transition: height .32s ease;
+    }
+
+    .discover-bar::after {
+      content: attr(data-score);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 5px);
+      transform: translateX(-50%);
+      color: rgba(216,255,226,.5);
+      font-size: 10px;
+    }
+
+    .bar-label {
+      color: rgba(216,255,226,.66);
+      font-size: 9px;
+      line-height: 1.15;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .bar-tooltip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      z-index: 3;
+      width: min(190px, 34vw);
+      border: 1px solid rgba(105,255,145,.14);
+      border-radius: 6px;
+      padding: 9px;
+      background: rgba(0, 0, 0, .9);
+      box-shadow: 0 0 18px rgba(67,255,117,.16);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 6px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .bar-tooltip b {
+      display: block;
+      color: rgba(216,255,226,.78);
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .bar-tooltip span {
+      display: block;
+      color: rgba(216,255,226,.38);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .bar-item:hover .bar-tooltip,
+    .bar-item:focus-within .bar-tooltip,
+    .discover-bar:hover ~ .bar-tooltip,
+    .bar-label:hover ~ .bar-tooltip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .era-keyword {
+      display: inline-flex;
+      margin-top: 12px;
+      border: 1px solid rgba(105,255,145,.14);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: rgba(216,255,226,.7);
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(67,255,117,.045);
+    }
+
+    .discover-callout {
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+
+    .context-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .context-button {
+      border: 1px solid rgba(105,255,145,.24);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 10px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .context-button.active {
+      color: var(--ink);
+      background: var(--hot);
+      border-color: var(--hot);
+    }
+
+    .context-grid {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 16px;
+    }
+
+    .context-divider {
+      background: rgba(105,255,145,.16);
+    }
+
+    .context-eyebrow {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .context-event {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .context-body,
+    .context-ad-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .context-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .context-tag {
+      border: 1px solid rgba(105,255,145,.18);
+      border-radius: 4px;
+      padding: 4px 7px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .context-tag.hot {
+      color: var(--hot);
+      border-color: rgba(67,255,117,.44);
+      background: rgba(67,255,117,.08);
+    }
+
+    .context-ad {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid rgba(105,255,145,.14);
+      border-radius: 6px;
+      background: rgba(67,255,117,.045);
+      margin-bottom: 8px;
+    }
+
+    .context-ad-thumb {
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(105,255,145,.14);
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .context-ad-award {
+      color: var(--hot);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 2px;
+    }
+
+    .context-ad-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      margin-bottom: 2px;
+    }
+
+    .emotion-board {
+      position: relative;
+      height: 260px;
+      border: 1px solid rgba(105,255,145,.14);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, transparent 49.8%, rgba(105,255,145,.16) 50%, transparent 50.2%),
+        linear-gradient(0deg, transparent 49.8%, rgba(105,255,145,.16) 50%, transparent 50.2%),
+        rgba(0,0,0,.34);
+    }
+
+    .axis-label {
+      position: absolute;
+      color: rgba(216,255,226,.42);
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .axis-label.left {
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      max-width: 86px;
+    }
+
+    .axis-label.right {
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      max-width: 86px;
+      text-align: right;
+    }
+
+    .axis-label.top {
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .axis-label.bottom {
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .emotion-dot {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s);
+      height: var(--s);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--c);
+      box-shadow: 0 0 16px var(--c);
+    }
+
+    .network-board {
+      position: relative;
+      height: 260px;
+      border: 1px solid rgba(105,255,145,.14);
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(0,0,0,.34);
+    }
+
+    .network-links {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .network-line {
+      stroke: rgba(105,255,145,.28);
+      stroke-width: .7;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 4px rgba(67,255,117,.28));
+    }
+
+    .network-node {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s);
+      height: var(--s);
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(105,255,145,.36);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(67,255,117,.08);
+      color: var(--ink);
+      font-size: 10px;
+      box-shadow: 0 0 18px rgba(67,255,117,.12);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      font-family: inherit;
+      padding: 0;
+      z-index: 1;
+    }
+
+    .network-node[data-type="brand"] {
+      background: rgba(67,255,117,.12);
+      border-color: rgba(105,255,145,.58);
+    }
+
+    .network-node[data-type="agency"] {
+      background: rgba(0,0,0,.5);
+      border-style: dashed;
+    }
+
+    .network-node[data-type="festival"] {
+      border-radius: 8px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background: rgba(212,182,79,.1);
+      border-color: rgba(212,182,79,.58);
+      color: #f1dda1;
+    }
+
+    .network-node[data-type="festival"] span {
+      transform: rotate(-45deg);
+    }
+
+    .network-node[data-type="campaign"] {
+      background: rgba(47,128,255,.1);
+      border-color: rgba(47,128,255,.54);
+      color: #b8d4ff;
+    }
+
+    .network-node:active {
+      cursor: grabbing;
+    }
+
+    .network-node.dragging {
+      box-shadow: 0 0 26px rgba(67,255,117,.3);
+      border-color: rgba(216,255,226,.7);
+    }
+
+    .index-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .index-item {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px;
+      background: rgba(67,255,117,.06);
+    }
+
+    .index-item b {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .index-item span {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .manifesto-line {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .page-card {
+      min-height: 210px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: rgba(67,255,117,.06);
+    }
+
+    .page-card b {
+      display: block;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .page-card span {
+      color: var(--muted);
+      line-height: 1.48;
+      font-size: 12px;
+    }
+
+    .explore-lab {
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      min-height: min(620px, calc(100vh - 220px));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, .38);
+    }
+
+    .explore-side {
+      padding: 18px 14px;
+      border-right: 1px solid var(--line);
+      background: rgba(0, 0, 0, .46);
+    }
+
+    .explore-side-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+
+    .explore-side-sub {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 26px;
+    }
+
+    .explore-mode {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: 9px 0 9px 10px;
+      margin-left: -10px;
+      background: transparent;
+      color: rgba(216,255,226,.42);
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      cursor: pointer;
+    }
+
+    .explore-mode:hover {
+      color: rgba(216,255,226,.76);
+    }
+
+    .explore-mode.active {
+      color: #d8ffe2;
+      border-left-color: #43ff75;
+    }
+
+    .explore-main {
+      position: relative;
+      min-height: 560px;
+      background:
+        radial-gradient(circle at center, rgba(67,255,117,.08), transparent 48%),
+        #000;
+    }
+
+    .explore-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 560px;
+    }
+
+    .explore-hover {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .16s ease;
+    }
+
+    .explore-hover-chip {
+      display: inline-block;
+      border: 1px solid rgba(67,255,117,.32);
+      border-radius: 4px;
+      padding: 4px 8px;
+      margin-bottom: 7px;
+      color: #43ff75;
+      background: rgba(67,255,117,.08);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+    }
+
+    .explore-hover-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 25px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .explore-hover-meta {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .explore-legend {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+    }
+
+    .explore-note {
+      color: rgba(216,255,226,.28);
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .explore-legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+
+    .explore-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: rgba(216,255,226,.38);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .explore-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c);
+      box-shadow: 0 0 12px var(--c);
+    }
+
+    .close {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      z-index: 21;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      background: rgba(4, 14, 8, .8);
+      color: var(--ink);
+      border-radius: 50%;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .close.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%);
+      color: rgba(216,255,226,.5);
+      font-size: 11px;
+      letter-spacing: .04em;
+      opacity: .78;
+      transition: opacity .4s ease;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .hint.fade {
+      opacity: 0;
+    }
+
+    @media (max-width: 620px) {
+      .case-card {
+        width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+        padding: 12px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      .case-shell,
+      .case-study-grid,
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .video-frame {
+        min-height: 240px;
+      }
+
+      .compass-nav {
+        right: 12px;
+        bottom: 12px;
+        transform: scale(.82);
+        transform-origin: bottom right;
+      }
+
+      .timeline-strip,
+      .index-grid,
+      .info-stat-grid,
+      .page-grid,
+      .explore-lab,
+      .context-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .context-divider {
+        display: none;
+      }
+
+      .explore-side {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .explore-main,
+      .explore-canvas {
+        min-height: 430px;
+      }
+
+      .info-copy {
+        margin-top: 32px;
+      }
+
+      .info-source-list span {
+        width: 100%;
+      }
+
+      .shift-row {
+        grid-template-columns: 58px 1fr 34px;
+      }
+
+      .bar-label {
+        font-size: 8px;
+        line-height: 1.1;
+      }
+
+      .bar-tooltip {
+        width: 160px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="globe" aria-label="Interactive globe heatmap"></canvas>
+  <div class="hint" id="hint">drag / wheel / click heatmap</div>
+  <nav class="compass-nav" aria-label="Compass navigation">
+    <span class="compass-hint">open archive</span>
+    <button class="compass-core" id="compassToggle" type="button" aria-label="Open compass navigation" aria-expanded="false"><span>N</span></button>
+    <div class="compass-needle" aria-hidden="true"></div>
+    <button class="compass-link north" type="button" data-page="discover">Discover</button>
+    <button class="compass-link east" type="button" data-page="explore">Explore</button>
+    <button class="compass-link south" type="button" data-page="info">Info</button>
+    <button class="compass-link west active" type="button" data-page="globe">Globe</button>
+  </nav>
+  <button class="close" id="close" type="button" aria-label="Close case">x</button>
+  <article class="case-card" id="card" aria-live="polite">
+    <div class="meta">
+      <span>Case Study Dossier</span>
+      <span id="caseFileNo">File 00</span>
+    </div>
+    <div class="case-shell">
+      <section>
+        <div class="video-frame" id="caseVideo">
+          <div>
+            <strong>Case Study Video</strong>
+            <span>video embed / thumbnail placeholder</span>
+          </div>
+        </div>
+        <div class="case-study-grid" id="caseStudyGrid">
+          <div class="study-section"><b>배경 / 문제점</b><span>TBD</span></div>
+          <div class="study-section"><b>인사이트</b><span>TBD</span></div>
+          <div class="study-section"><b>아이디어</b><span>TBD</span></div>
+          <div class="study-section"><b>익스큐션</b><span>TBD</span></div>
+        </div>
+      </section>
+      <aside class="dossier-panel">
+        <div class="meta">
+          <span id="casePlace">Country / City</span>
+          <span id="caseAward">Festival / Year</span>
+        </div>
+        <h1 class="case-title" id="caseTitle">Campaign Title</h1>
+        <div class="field-grid" id="caseFieldGrid">
+          <div class="field"><b>브랜드</b><span id="caseBrand">TBD</span></div>
+          <div class="field"><b>광고대행사 / 학교</b><span>TBD</span></div>
+          <div class="field"><b>캠페인 제목</b><span id="caseCampaign">TBD</span></div>
+          <div class="field"><b>런칭 년도</b><span id="caseLaunchYear">TBD</span></div>
+          <div class="field"><b>수상 광고제</b><span id="caseFestival">TBD</span></div>
+          <div class="field"><b>수상 연도 / 등급</b><span id="caseAwardYear">TBD</span></div>
+          <div class="field"><b>타겟</b><span>TBD</span></div>
+          <div class="field"><b>매체 / 카테고리</b><span>TBD</span></div>
+          <div class="field wide"><b>브랜드 슬로건</b><span>TBD</span></div>
+          <div class="field wide"><b>브랜드 포지셔닝</b><span>TBD</span></div>
+        </div>
+        <div class="tag-row" id="caseTagRow">
+          <span class="tag">Theme tag</span>
+          <span class="tag">Tone tag</span>
+          <span class="tag">Source link</span>
+        </div>
+      </aside>
+    </div>
+  </article>
+  <section class="page-view info-page" id="page-info" aria-hidden="true">
+    <div class="page-inner">
+      <div class="page-kicker">About this project</div>
+      <h2 class="info-title">당신이 채널을 돌리며<br>피했던 그 광고들이,<br>사실은 세상을 <em>기록하고</em><br>있었다.</h2>
+      <div class="info-copy">
+        <p>우리는 광고를 피한다. 건너뛰고, 차단하고, 무시한다. 하지만 수십 년간 세계 최고의 광고제들이 선택한 수상작들을 들여다보면 다른 이야기가 보인다. 금융위기가 터졌을 때 광고는 진정성을 말했고, 사회 운동이 일어났을 때 광고는 목소리를 냈다. 광고는 시대를 팔지 않았다 - 시대를 기록했다.</p>
+        <p>이 아카이브는 1980년부터 2025년까지 7개 국제광고제의 수상작을 통해, 광고가 세상과 어떻게 대화해왔는지를 보여줍니다.</p>
+      </div>
+      <div class="info-divider"></div>
+      <div class="info-stat-grid">
+        <div class="info-stat">
+          <strong>40K+</strong>
+          <b>수상작</b>
+          <span>1980년부터 2025년까지 수집된 국제광고제 수상 캠페인</span>
+        </div>
+        <div class="info-stat">
+          <strong>120+</strong>
+          <b>국가</b>
+          <span>광고가 만들어진 나라들 - 생각보다 훨씬 넓다</span>
+        </div>
+        <div class="info-stat">
+          <strong>7</strong>
+          <b>광고제</b>
+          <span>Cannes, D&AD, Clio, One Show, Montreux, BAAF, New York Festival</span>
+        </div>
+      </div>
+      <div class="info-divider"></div>
+      <div class="info-source-title">데이터 출처</div>
+      <div class="info-source-list">
+        <span>Cannes Lions Archive</span>
+        <span>D&AD Annual</span>
+        <span>Clio Awards Database</span>
+        <span>One Show Archive</span>
+        <span>BAAF Official Records</span>
+      </div>
+      <div class="info-divider"></div>
+      <div class="info-maker-title">만든 사람</div>
+      <div class="info-maker">Yonsei University · Information Design · 2025-26</div>
+    </div>
+  </section>
+  <section class="page-view" id="page-discover" aria-hidden="true">
+    <div class="page-inner">
+      <div class="page-kicker">Discover / scroll narrative</div>
+      <h2>How did advertising read the world?</h2>
+      <p class="page-lead">7개 국제광고제 수상작을 통해 광고 산업이 시대, 국가, 감정, 브랜드 관계를 어떻게 반영하고 이끌어왔는지 다섯 개의 렌즈로 읽는다.</p>
+      <div class="discover-flow">
+        <section class="discover-chapter">
+          <div class="chapter-head">
+            <div class="chapter-num">01</div>
+            <div>
+              <h3 class="chapter-title">광고 강국의 <em>이동</em></h3>
+              <p class="chapter-sub">어느 나라가 언제 세계 광고 시장을 주도했나. 수상 데이터가 그린 지형도.</p>
+            </div>
+          </div>
+          <div class="viz-box">
+            <div class="country-shift">
+              <div class="shift-head">
+                <span class="shift-label">Award count by country</span>
+                <span class="shift-year" id="shiftYearLabel">2010</span>
+              </div>
+              <input class="discover-scrub" id="countryShiftRange" type="range" min="1980" max="2025" value="2010" step="5">
+              <div class="shift-buttons" aria-label="Creative power index years">
+                <button class="shift-button" type="button" data-shift-year="1980">1980</button>
+                <button class="shift-button" type="button" data-shift-year="2000">2000</button>
+                <button class="shift-button active" type="button" data-shift-year="2010">2010</button>
+                <button class="shift-button" type="button" data-shift-year="2025">2025</button>
+              </div>
+              <div class="shift-field" id="countryShiftField"></div>
+              <p class="shift-caption" id="countryShiftCaption"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="discover-chapter">
+          <div class="chapter-head">
+            <div class="chapter-num">02</div>
+            <div>
+              <h3 class="chapter-title">시간을 <em>당겨보다</em></h3>
+              <p class="chapter-sub">연도별로 어떤 카테고리가 강세였는지, 광고 산업의 관심사가 어떻게 이동했는지 본다.</p>
+              <div class="chapter-question">Question: 광고는 제품 설명에서 디지털 경험과 사회적 메시지로 이동했는가?</div>
+            </div>
+          </div>
+          <div class="viz-box discover-timeline">
+            <div class="meta"><span>Year scrubber</span><span id="discoverYearLabel">2012</span></div>
+            <input class="discover-scrub" id="discoverYearRange" type="range" min="1980" max="2025" value="2012">
+            <div class="discover-bars" id="discoverBars"></div>
+            <div class="era-keyword" id="discoverEraKeyword">Digital begins to overtake film</div>
+            <p class="discover-callout" id="discoverInsight">2012년, Digital 카테고리가 처음으로 Film을 위협하기 시작한 해.</p>
+          </div>
+        </section>
+
+        <section class="discover-chapter">
+          <div class="chapter-head">
+            <div class="chapter-num">03</div>
+            <div>
+              <h3 class="chapter-title">시대가 광고를 <em>만들다</em></h3>
+              <p class="chapter-sub">수상작 뒤에는 항상 사회적 맥락이 있었다. 문화적 사건과 광고의 반응을 나란히 읽는다.</p>
+              <div class="chapter-question">Question: 사회적 사건 이후 수상작의 언어와 톤은 어떻게 바뀌었나?</div>
+            </div>
+          </div>
+          <div class="viz-box">
+            <div class="context-buttons">
+              <button class="context-button active" type="button" data-context="2008">2008 금융위기</button>
+              <button class="context-button" type="button" data-context="2017">#MeToo</button>
+              <button class="context-button" type="button" data-context="2020">COVID-19 + BLM</button>
+              <button class="context-button" type="button" data-context="2015">난민 위기</button>
+            </div>
+            <div class="context-grid">
+              <div>
+                <div class="context-eyebrow">Cultural Context</div>
+                <div class="context-event" id="contextEvent">글로벌 금융위기 — 신뢰의 붕괴</div>
+                <p class="context-body" id="contextBody">리먼 브라더스 붕괴 이후 소비자 신뢰가 급락했다. 광고 업계는 화려함 대신 진정성과 공동체 가치를 내세우기 시작했다.</p>
+                <div class="context-tags" id="contextTags"></div>
+              </div>
+              <div class="context-divider"></div>
+              <div>
+                <div class="context-eyebrow">Award-Winning Response</div>
+                <div id="contextAds"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="discover-chapter">
+          <div class="chapter-head">
+            <div class="chapter-num">04</div>
+            <div>
+              <h3 class="chapter-title">감정의 <em>좌표계</em></h3>
+              <p class="chapter-sub">수상작은 제품을 설명하는 대신 감정, 태도, 사회적 메시지를 배치한다.</p>
+              <div class="chapter-question">Question: 수상작은 기능을 설득하는가, 이야기를 통해 태도를 만드는가?</div>
+            </div>
+          </div>
+          <div class="viz-box">
+            <div class="emotion-board">
+              <span class="axis-label left">Rational / Functional</span>
+              <span class="axis-label right">Emotional / Narrative</span>
+              <span class="axis-label top">Social Issue</span>
+              <span class="axis-label bottom">Individual Desire</span>
+              <span class="emotion-dot" style="--x:22%;--y:24%;--s:14px;--c:#ff3b3b"></span>
+              <span class="emotion-dot" style="--x:78%;--y:26%;--s:16px;--c:#2f80ff"></span>
+              <span class="emotion-dot" style="--x:62%;--y:62%;--s:12px;--c:#ffd233"></span>
+              <span class="emotion-dot" style="--x:35%;--y:72%;--s:11px;--c:#00c2ff"></span>
+              <span class="emotion-dot" style="--x:48%;--y:42%;--s:15px;--c:#b56cff"></span>
+              <span class="emotion-dot" style="--x:70%;--y:48%;--s:10px;--c:#ff7a2f"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="discover-chapter">
+          <div class="chapter-head">
+            <div class="chapter-num">05</div>
+            <div>
+              <h3 class="chapter-title">이 모든 것을 만든 <em>관계망</em></h3>
+              <p class="chapter-sub">브랜드, 에이전시, 광고제가 서로 어떤 관계로 반복 수상했는지 읽는 네트워크.</p>
+              <div class="chapter-question">Question: 어떤 브랜드와 에이전시가 어떤 광고제에서 반복적으로 인정받았나?</div>
+            </div>
+          </div>
+          <div class="viz-box">
+            <div class="network-board">
+              <svg class="network-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <line class="network-line" data-from="ogilvy" data-to="nike"></line>
+                <line class="network-line" data-from="nike" data-to="cannes"></line>
+                <line class="network-line" data-from="ogilvy" data-to="dove"></line>
+                <line class="network-line" data-from="nike" data-to="dad"></line>
+                <line class="network-line" data-from="dove" data-to="dad"></line>
+                <line class="network-line" data-from="nike" data-to="dream"></line>
+                <line class="network-line" data-from="dream" data-to="cannes"></line>
+              </svg>
+              <button class="network-node" type="button" data-node="ogilvy" data-type="agency" style="--x:26%;--y:44%;--s:76px">Ogilvy</button>
+              <button class="network-node" type="button" data-node="nike" data-type="brand" style="--x:55%;--y:52%;--s:92px">Nike</button>
+              <button class="network-node" type="button" data-node="cannes" data-type="festival" style="--x:74%;--y:30%;--s:68px"><span>Cannes</span></button>
+              <button class="network-node" type="button" data-node="dove" data-type="brand" style="--x:32%;--y:74%;--s:58px">Dove</button>
+              <button class="network-node" type="button" data-node="dad" data-type="festival" style="--x:72%;--y:74%;--s:54px"><span>D&AD</span></button>
+              <button class="network-node" type="button" data-node="dream" data-type="campaign" style="--x:56%;--y:28%;--s:46px">Dream</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section class="page-view" id="page-explore" aria-hidden="true">
+    <div class="page-inner">
+      <div class="page-kicker">Explore / index</div>
+      <h2>Open the awarded index.</h2>
+      <p class="page-lead">수집한 국제광고제의 수상작을 점으로 표현한다. 모드를 바꾸면 같은 데이터가 연도, 광고제, 카테고리, 수상 등급 기준으로 다시 배열된다.</p>
+      <div class="explore-lab">
+        <aside class="explore-side">
+          <div class="explore-side-title">Award<br>Index</div>
+          <div class="explore-side-sub">55 cases<br>real + dummy</div>
+          <button class="explore-mode active" type="button" data-explore-mode="home">Home</button>
+          <button class="explore-mode" type="button" data-explore-mode="year">Year</button>
+          <button class="explore-mode" type="button" data-explore-mode="festival">Festival</button>
+          <button class="explore-mode" type="button" data-explore-mode="category">Category</button>
+          <button class="explore-mode" type="button" data-explore-mode="award">Award</button>
+        </aside>
+        <div class="explore-main" id="exploreMain">
+          <div class="explore-hover" id="exploreHover">
+            <div class="explore-hover-chip" id="exploreHoverChip"></div>
+            <div class="explore-hover-title" id="exploreHoverTitle"></div>
+            <div class="explore-hover-meta" id="exploreHoverMeta"></div>
+          </div>
+          <canvas class="explore-canvas" id="exploreCanvas"></canvas>
+          <div class="explore-legend">
+            <div class="explore-note">각 점 = 수상작 하나 · 색 = 광고제 · 크기 = 수상 등급</div>
+            <div class="explore-legend-items" id="exploreLegend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const canvas = document.getElementById('globe');
+    const ctx = canvas.getContext('2d');
+    const card = document.getElementById('card');
+    const closeButton = document.getElementById('close');
+    const hint = document.getElementById('hint');
+    const caseFileNo = document.getElementById('caseFileNo');
+    const casePlace = document.getElementById('casePlace');
+    const caseAward = document.getElementById('caseAward');
+    const caseTitle = document.getElementById('caseTitle');
+    const caseBrand = document.getElementById('caseBrand');
+    const caseCampaign = document.getElementById('caseCampaign');
+    const caseLaunchYear = document.getElementById('caseLaunchYear');
+    const caseFestival = document.getElementById('caseFestival');
+    const caseAwardYear = document.getElementById('caseAwardYear');
+    const caseVideo = document.getElementById('caseVideo');
+    const caseStudyGrid = document.getElementById('caseStudyGrid');
+    const caseFieldGrid = document.getElementById('caseFieldGrid');
+    const caseTagRow = document.getElementById('caseTagRow');
+    const compassNav = document.querySelector('.compass-nav');
+    const compassToggle = document.getElementById('compassToggle');
+    const pageViews = document.querySelectorAll('.page-view');
+    const compassButtons = document.querySelectorAll('[data-page]');
+
+    const cases = [
+      {
+        city: 'Paris',
+        country: 'France',
+        lat: 48.8566,
+        lon: 2.3522,
+        value: 92,
+        color: '#43ff75',
+        title: 'Three Words',
+        brand: 'AXA',
+        agency: 'Publicis Conseil Paris',
+        festival: 'Cannes Lions',
+        awardLevel: 'Titanium + Creative Business Transformation + Direct',
+        year: 2025,
+        launchYear: 2025,
+        category: 'Creative Business Transformation / Direct',
+        target: '자동차 보험과 긴급 지원이 필요한 운전자',
+        slogan: 'Three words can save lives.',
+        positioning: '보험 브랜드를 사고 이후 보상자가 아니라 위기 순간의 보호 인프라로 포지셔닝.',
+        videoUrl: 'https://www.youtube.com/embed/pY-03zuV7mE',
+        sourceUrl: 'https://lovetheworkmore.com/2025-2/',
+        sourceName: 'Love The Work More 2025',
+        copy: '보험 브랜드가 긴급 상황의 언어를 바꾸며 사회적 안전망으로 확장되는 사례.',
+        tags: ['Safety', 'Utility', 'Titanium'],
+        study: {
+          problem: '사고나 긴급 상황에서 자신의 위치를 정확히 설명하지 못하면 구조가 늦어진다. 보험 서비스는 사고 이후의 보상 이미지에 머물러 있었다.',
+          insight: '복잡한 주소 대신 세 단어 위치 체계를 사용하면 누구나 빠르게 자신의 위치를 전달할 수 있다.',
+          idea: 'AXA의 지원 경험을 세 단어 위치 시스템과 연결해, 도움을 요청하는 순간을 더 단순하고 빠르게 만든다.',
+          execution: '케이스 필름과 Direct/Business Transformation 맥락으로 서비스 경험을 제시하고, 보험의 역할을 커뮤니케이션에서 실제 도움으로 확장했다.'
+        }
+      },
+      {
+        city: 'Singapore',
+        country: 'Singapore',
+        lat: 1.3521,
+        lon: 103.8198,
+        value: 86,
+        color: '#7dff99',
+        title: 'Vaseline Verified',
+        brand: 'Unilever / Vaseline',
+        agency: 'Ogilvy Singapore',
+        festival: 'Cannes Lions',
+        awardLevel: 'Titanium + Health & Wellness + Social & Influencer',
+        year: 2025,
+        launchYear: 2025,
+        category: 'Health & Wellness / Social & Influencer',
+        target: '피부 관리 정보를 검색하는 소비자와 온라인 뷰티 커뮤니티',
+        slogan: 'Verified by Vaseline.',
+        positioning: '스킨케어 브랜드를 제품 판매자가 아니라 검증된 피부 지식의 큐레이터로 포지셔닝.',
+        videoUrl: 'https://player.vimeo.com/video/1082798104',
+        sourceUrl: 'https://vimeo.com/1082798104',
+        sourceName: 'Vimeo / Vaseline: Verified',
+        copy: '브랜드가 온라인 정보 혼란 속에서 신뢰를 검증하는 역할을 맡은 Health & Wellness 사례.',
+        tags: ['Health', 'Trust', 'Influencer'],
+        study: {
+          problem: '피부 관리 정보는 SNS와 검색 결과에서 빠르게 퍼지지만, 소비자는 어떤 조언이 신뢰할 만한지 구분하기 어렵다.',
+          insight: '스킨케어 브랜드의 권위는 제품 성능뿐 아니라 정보의 진위를 가려주는 능력에서도 생긴다.',
+          idea: 'Vaseline이 디지털 공간의 피부 관리 콘텐츠를 검증하는 신뢰 마크처럼 작동한다.',
+          execution: '인플루언서와 소셜 접점에서 검증 메시지를 확산시켜, 브랜드를 피부 지식의 안전한 기준점으로 보이게 했다.'
+        }
+      },
+      {
+        city: 'Sao Paulo',
+        country: 'Brazil',
+        lat: -23.5558,
+        lon: -46.6396,
+        value: 82,
+        color: '#a4ff6f',
+        title: 'Call of Discounts',
+        brand: 'Mercado Livre',
+        agency: 'GUT Sao Paulo',
+        festival: 'Cannes Lions',
+        awardLevel: 'Entertainment Lions for Gaming',
+        year: 2025,
+        launchYear: 2025,
+        category: 'Entertainment / Gaming',
+        target: '게임 문화와 쇼핑 프로모션에 반응하는 젊은 디지털 소비자',
+        slogan: 'Discounts enter the game.',
+        positioning: '이커머스를 단순 쇼핑 플랫폼이 아니라 게임처럼 참여하는 문화적 놀이 공간으로 포지셔닝.',
+        videoUrl: 'https://player.vimeo.com/video/1093409251',
+        sourceUrl: 'https://vimeo.com/1093409251',
+        sourceName: 'Vimeo / Mercado Livre - Call of Discounts',
+        copy: '프로모션을 게임 문화 안으로 집어넣어 쇼핑을 참여형 엔터테인먼트로 바꾼 사례.',
+        tags: ['Gaming', 'Commerce', 'Participation'],
+        study: {
+          problem: '할인 프로모션은 흔하고 피로도가 높다. 젊은 소비자에게 가격 정보만으로는 충분한 주목을 만들기 어렵다.',
+          insight: '게임 팬들은 보상을 발견하고 획득하는 과정 자체를 즐긴다.',
+          idea: '할인을 게임의 미션과 보상처럼 경험하게 만들어, 프로모션을 광고가 아니라 플레이로 전환한다.',
+          execution: '게임형 참여 구조와 이커머스 할인 혜택을 결합해 Mercado Livre의 쇼핑 경험을 엔터테인먼트화했다.'
+        }
+      },
+      {
+        city: 'Sydney',
+        country: 'Australia',
+        lat: -33.8688,
+        lon: 151.2093,
+        value: 88,
+        color: '#d4ff5a',
+        title: 'The Best Place to Have Herpes',
+        brand: 'The New Zealand Herpes Foundation',
+        agency: 'FINCH Sydney',
+        festival: 'Cannes Lions',
+        awardLevel: 'Grand Prix for Good + Lions Health Grand Prix for Good',
+        year: 2025,
+        launchYear: 2025,
+        category: 'Health / For Good',
+        target: '헤르페스에 대한 낙인과 정보 부족을 겪는 뉴질랜드 대중',
+        slogan: 'Make New Zealand the best place in the world to have herpes.',
+        positioning: '공중보건 캠페인을 질병의 공포가 아니라 낙인 해체와 대화의 문제로 포지셔닝.',
+        videoUrl: 'https://player.vimeo.com/video/1083074994',
+        sourceUrl: 'https://vimeo.com/1083074994',
+        sourceName: 'Vimeo / Motion Sickness',
+        copy: '민감한 보건 이슈를 유머와 공공 언어로 바꿔 낙인을 낮춘 Grand Prix for Good 사례.',
+        tags: ['Public Health', 'Stigma', 'For Good'],
+        study: {
+          problem: '헤르페스는 흔하지만 강한 낙인 때문에 사람들이 정보를 찾거나 대화하기 어렵다.',
+          insight: '낙인은 의학적 사실보다 사회적 침묵에서 더 커진다. 캠페인은 증상보다 대화의 분위기를 바꿔야 한다.',
+          idea: '뉴질랜드를 헤르페스를 가진 사람에게 가장 안전하고 덜 부끄러운 나라로 만들자는 역설적 선언.',
+          execution: '케이스 필름과 공공 캠페인 톤을 통해 민감한 질병을 숨기는 대상이 아니라 말할 수 있는 주제로 전환했다.'
+        }
+      },
+      {
+        city: 'Copenhagen',
+        country: 'Denmark',
+        lat: 55.6761,
+        lon: 12.5683,
+        value: 84,
+        color: '#5cffc8',
+        title: 'Sounds Right',
+        brand: 'UN Live / Spotify',
+        agency: 'AKQA Copenhagen',
+        festival: 'Cannes Lions',
+        awardLevel: 'Innovation',
+        year: 2025,
+        launchYear: 2025,
+        category: 'Innovation / Music Platform',
+        target: '스트리밍 음악 이용자와 기후/자연 보전에 관심 있는 글로벌 청중',
+        slogan: 'Nature as an artist.',
+        positioning: '플랫폼과 음악을 자연 보전 기금으로 연결하는 참여형 문화 인프라로 포지셔닝.',
+        videoUrl: 'https://player.vimeo.com/video/1094746280',
+        sourceUrl: 'https://vimeo.com/1094746280',
+        sourceName: 'Vimeo / Sounds Right',
+        copy: '자연을 아티스트로 등록해 스트리밍 문화가 환경 보호와 연결될 수 있음을 보여준 Innovation 사례.',
+        tags: ['Innovation', 'Sustainability', 'Music'],
+        study: {
+          problem: '자연은 음악과 문화의 핵심 재료이지만, 그 가치가 플랫폼 경제 안에서 직접 보상받지 못한다.',
+          insight: '사람들이 이미 매일 듣는 음악 경험 안에 자연을 하나의 아티스트로 넣으면 보전 활동을 일상적 참여로 만들 수 있다.',
+          idea: 'Nature를 Spotify의 아티스트처럼 등장시켜, 자연의 소리가 포함된 음악 청취가 자연 보전으로 이어지게 한다.',
+          execution: 'UN Live, Spotify, AKQA Copenhagen이 음악 플랫폼 구조를 활용해 자연의 저작권적/문화적 존재감을 캠페인화했다.'
+        }
+      }
+    ];
+
+    const dummySeeds = [
+      ['New York', 'USA', 40.7128, -74.0060],
+      ['London', 'UK', 51.5072, -0.1276],
+      ['Tokyo', 'Japan', 35.6762, 139.6503],
+      ['Seoul', 'Korea', 37.5665, 126.9780],
+      ['Mumbai', 'India', 19.0760, 72.8777],
+      ['Sao Paulo', 'Brazil', -23.5558, -46.6396],
+      ['Amsterdam', 'Netherlands', 52.3676, 4.9041],
+      ['Stockholm', 'Sweden', 59.3293, 18.0686],
+      ['Bangkok', 'Thailand', 13.7563, 100.5018],
+      ['Mexico City', 'Mexico', 19.4326, -99.1332]
+    ];
+    const dummyFestivals = ['Cannes Lions', 'Clio', 'D&AD', 'One Show', 'New York Festivals', 'Busan', 'Montreux'];
+    const dummyCategories = ['Film / TV', 'Print / OOH', 'Digital', 'Social / Purpose', 'Experience', 'Commerce / Platform'];
+    const dummyAwards = ['Grand Prix', 'Gold', 'Silver', 'Bronze', 'Shortlist'];
+    const dummyCases = Array.from({ length: 50 }, (_, index) => {
+      const place = dummySeeds[index % dummySeeds.length];
+      const year = 1980 + ((index * 7) % 46);
+      const category = dummyCategories[index % dummyCategories.length];
+      const festival = dummyFestivals[index % dummyFestivals.length];
+      const award = dummyAwards[index % dummyAwards.length];
+      return {
+        city: place[0],
+        country: place[1],
+        lat: place[2] + (seededNoise(index + 3) - .5) * 3.2,
+        lon: place[3] + (seededNoise(index + 9) - .5) * 3.2,
+        value: 30 + Math.round(seededNoise(index + 17) * 42),
+        color: ['#43ff75', '#7dff99', '#a4ff6f', '#d4ff5a', '#5cffc8'][index % 5],
+        title: `Archive Dummy ${String(index + 1).padStart(2, '0')}`,
+        brand: ['Nike', 'Dove', 'Coca-Cola', 'Samsung', 'IKEA', 'Spotify', 'AXA', 'Google'][index % 8],
+        agency: ['Dummy Agency NY', 'Studio London', 'Seoul Creative Lab', 'Sao Paulo House', 'Tokyo Works'][index % 5],
+        festival,
+        awardLevel: award,
+        year,
+        launchYear: year,
+        category,
+        target: '구동 영상용 더미 타겟',
+        slogan: 'Dummy campaign line.',
+        positioning: '촬영용 데이터 밀도를 만들기 위한 placeholder 캠페인.',
+        videoUrl: 'about:blank',
+        sourceUrl: 'https://lovetheworkmore.com/2025-2/',
+        sourceName: 'Dummy archive entry',
+        copy: '촬영용 더미 데이터입니다.',
+        tags: ['Dummy', category, festival],
+        isDummy: true,
+        study: {
+          problem: '실제 데이터가 적어 인터랙션 밀도가 낮아 보이는 문제를 촬영용으로 보완한다.',
+          insight: '더미 데이터는 흐름, 분포, 움직임을 보여주는 데 충분한 시각적 밀도를 만든다.',
+          idea: '국가, 연도, 광고제, 카테고리를 분산시켜 아카이브가 살아 있는 것처럼 보이게 한다.',
+          execution: '실제 케이스 5개는 유지하고, 추가 50개는 placeholder 정보로 구분했다.'
+        }
+      };
+    });
+    cases.push(...dummyCases);
+
+    const continents = [
+      [[-168, 72], [-132, 66], [-112, 50], [-96, 32], [-82, 24], [-70, 44], [-96, 62], [-130, 70]],
+      [[-82, 12], [-70, -8], [-62, -28], [-50, -50], [-68, -54], [-78, -34], [-86, -12]],
+      [[-10, 70], [28, 62], [44, 48], [28, 34], [8, 42], [-8, 56]],
+      [[-18, 34], [32, 32], [46, 4], [30, -34], [12, -36], [-6, -8]],
+      [[40, 58], [96, 54], [132, 42], [122, 16], [86, 22], [58, 36]],
+      [[68, 26], [108, 12], [116, -8], [82, -6], [54, 8]],
+      [[112, -12], [154, -24], [148, -42], [116, -38], [104, -26]]
+    ];
+
+    const festivals = [
+      { name: 'Cannes Lions', color: '#ff3b3b', count: 34 },
+      { name: 'Clio', color: '#2f80ff', count: 26 },
+      { name: 'D&AD', color: '#ffd233', count: 24 },
+      { name: 'One Show', color: '#b56cff', count: 22 },
+      { name: 'Montreux', color: '#ff5fa2', count: 14 },
+      { name: 'Busan', color: '#00c2ff', count: 18 },
+      { name: 'New York Festivals', color: '#ff7a2f', count: 20 }
+    ];
+
+    const exploreAwards = ['Titanium', 'Grand Prix for Good', 'Grand Prix', 'Innovation', 'Gold', 'Silver', 'Bronze', 'Shortlist'];
+    const exploreSizes = [9.5, 8.8, 8.2, 7.6, 6.8, 5.8, 4.8, 3.8];
+    const exploreCategories = ['Film / TV', 'Print / OOH', 'Digital', 'Social / Purpose', 'Experience', 'Commerce / Platform', 'Business', 'Health', 'Gaming', 'For Good', 'Innovation'];
+    const exploreHomeCenters = [[0.48,0.36],[0.68,0.26],[0.30,0.28],[0.60,0.58],[0.36,0.64],[0.77,0.62],[0.22,0.52]];
+    const discoverInsights = [
+      [1980, '1980년대, Print와 TV Film이 광고제 수상의 중심이었다.'],
+      [1995, '1990년대, 글로벌 브랜드 신화와 감성 스토리텔링이 강해졌다.'],
+      [2008, '2008년 금융위기 이후 광고는 화려함보다 신뢰와 공동체를 말하기 시작했다.'],
+      [2012, '2012년, Digital 카테고리가 처음으로 Film을 위협하기 시작한 해.'],
+      [2017, '2017년 이후 젠더, 다양성, 브랜드 책임이 수상작의 핵심 언어가 되었다.'],
+      [2020, '2020년 이후 광고는 판매보다 공공적 발언과 플랫폼 참여를 요구받았다.']
+    ];
+    const discoverEraKeywords = [
+      [1980, 'Print / TV dominance'],
+      [1995, 'Global brand storytelling'],
+      [2008, 'Trust and authenticity'],
+      [2012, 'Digital begins to overtake film'],
+      [2017, 'Purpose and social responsibility'],
+      [2020, 'Platform, participation, public impact']
+    ];
+    const timelineLayers = [
+      {
+        name: 'Film / TV',
+        note: 'TV와 필름 중심의 대중 매체 캠페인',
+        values: { 1980: 88, 1995: 84, 2008: 70, 2012: 62, 2017: 52, 2020: 44, 2025: 38 }
+      },
+      {
+        name: 'Print / OOH',
+        note: '인쇄, 옥외, 카피 중심의 클래식 광고 문법',
+        values: { 1980: 76, 1995: 72, 2008: 58, 2012: 48, 2017: 40, 2020: 34, 2025: 30 }
+      },
+      {
+        name: 'Digital',
+        note: '웹, 모바일, 데이터 기반 인터랙션',
+        values: { 1980: 4, 1995: 14, 2008: 48, 2012: 66, 2017: 78, 2020: 84, 2025: 88 }
+      },
+      {
+        name: 'Social / Purpose',
+        note: '사회 이슈, 브랜드 책임, 공공적 메시지',
+        values: { 1980: 12, 1995: 20, 2008: 44, 2012: 52, 2017: 76, 2020: 86, 2025: 82 }
+      },
+      {
+        name: 'Experience',
+        note: '이벤트, 참여형 설치, 서비스 경험',
+        values: { 1980: 10, 1995: 18, 2008: 42, 2012: 56, 2017: 70, 2020: 76, 2025: 80 }
+      },
+      {
+        name: 'Commerce / Platform',
+        note: '쇼핑, 게임, 플랫폼 안에서 작동하는 캠페인',
+        values: { 1980: 6, 1995: 10, 2008: 24, 2012: 38, 2017: 56, 2020: 72, 2025: 84 }
+      }
+    ];
+    const countryShiftData = [
+      { country: 'USA', values: { 1980: 88, 1990: 92, 2000: 90, 2010: 82, 2020: 74, 2025: 70 } },
+      { country: 'UK', values: { 1980: 74, 1990: 82, 2000: 86, 2010: 79, 2020: 70, 2025: 68 } },
+      { country: 'Brazil', values: { 1980: 28, 1990: 38, 2000: 58, 2010: 72, 2020: 76, 2025: 73 } },
+      { country: 'Korea', values: { 1980: 8, 1990: 16, 2000: 32, 2010: 54, 2020: 68, 2025: 72 } },
+      { country: 'Japan', values: { 1980: 42, 1990: 50, 2000: 56, 2010: 60, 2020: 58, 2025: 55 } },
+      { country: 'India', values: { 1980: 14, 1990: 20, 2000: 34, 2010: 48, 2020: 66, 2025: 71 } }
+    ];
+    const countryShiftCaptions = [
+      [1980, '1980년대에는 미국과 영국이 TV, Print, 글로벌 브랜드 캠페인을 중심으로 강한 주도권을 가진다.'],
+      [2000, '2000년대에는 영국의 크래프트와 브라질의 유머/사회 이슈 캠페인이 더 자주 국제 무대에 올라온다.'],
+      [2010, '2010년대에는 디지털, 모바일, 참여형 캠페인이 늘어나며 아시아와 남미의 존재감이 커진다.'],
+      [2020, '2020년대에는 기술, 공공 이슈, 플랫폼 기반 캠페인이 강해지며 한국과 인도 같은 시장도 중심권에 가까워진다.']
+    ];
+    const contextData = {
+      '2008': {
+        event: '글로벌 금융위기 — 신뢰의 붕괴',
+        body: '리먼 브라더스 붕괴 이후 소비자 신뢰가 급락했다. 광고 업계는 화려함 대신 진정성과 공동체 가치를 내세우기 시작했다.',
+        tags: [['진정성', true], ['공동체', true], ['절약', false], ['신뢰 회복', false]],
+        ads: [['Film', 'Cannes GP · 2009', "Hooper's Store", 'BBDO · AT&T · USA'], ['Print', 'D&AD · 2009', 'Small is Beautiful', 'AMV BBDO · The Economist']]
+      },
+      '2017': {
+        event: '#MeToo 운동 — 광고도 바뀌었다',
+        body: '젠더 표현에 대한 근본적 질문이 제기되며 광고 내 여성 묘사와 브랜드 태도의 기준이 달라졌다.',
+        tags: [['젠더 평등', true], ['여성 서사', true], ['다양성', true], ['자기결정', false]],
+        ads: [['Film', 'Cannes GP · 2018', 'Dream Crazy', 'W+K · Nike · USA'], ['Digital', 'D&AD · 2018', 'The Talk', 'BBDO · P&G · USA']]
+      },
+      '2020': {
+        event: 'COVID-19 + BLM — 세상이 멈춘 해',
+        body: '팬데믹과 BLM 운동은 광고에게 판매보다 공공적 역할과 브랜드 책임을 요구했다.',
+        tags: [['연대', true], ['인종 정의', true], ['브랜드 책임', true], ['희망', false]],
+        ads: [['Film', 'Cannes GP · 2021', "You Can't Stop Us", 'W+K · Nike · USA'], ['Digital', 'D&AD · 2021', 'Open to All', 'McCann · Mastercard']]
+      },
+      '2015': {
+        event: '유럽 난민 위기 — 인도주의의 시험',
+        body: '난민 위기는 브랜드가 정치적, 인도주의적 사안에 직접 발언하기 시작한 전환점이 되었다.',
+        tags: [['인도주의', true], ['공감', true], ['사회적 책임', true], ['경계', false]],
+        ads: [['Film', 'D&AD · 2016', 'Welcome Home', 'TBWA · Airbnb · USA'], ['Film', 'One Show Gold · 2016', 'Borders', 'DDB · IKEA · Sweden']]
+      }
+    };
+
+    function seededNoise(seed) {
+      const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    let exploreInited = false;
+    let exploreDots = [];
+    let exploreMode = 'home';
+    let exploreHoverDot = null;
+    let exploreAnimation = null;
+    let discoverInited = false;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let radius = 0;
+    let scale = 1;
+    let rotY = -0.9;
+    let rotX = -0.18;
+    let auto = 0.0007;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let downX = 0;
+    let downY = 0;
+    let suppressClick = false;
+    let selected = null;
+    let activePage = 'globe';
+    let projectedCases = [];
+    let pickCycle = { x: 0, y: 0, key: '', index: 0 };
+    const FRONT_Z = 0.035;
+    const MIN_GLOBE_SCALE = .58;
+    const MAX_GLOBE_SCALE = 2.35;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      radius = Math.min(width, height) * .43 * scale;
+    }
+
+    function toRad(deg) {
+      return deg * Math.PI / 180;
+    }
+
+    function rotatePoint(lat, lon) {
+      const phi = toRad(lat);
+      const theta = toRad(lon);
+      let x = Math.cos(phi) * Math.sin(theta);
+      let y = Math.sin(phi);
+      let z = Math.cos(phi) * Math.cos(theta);
+
+      const cy = Math.cos(rotY);
+      const sy = Math.sin(rotY);
+      const x1 = x * cy + z * sy;
+      const z1 = z * cy - x * sy;
+
+      const cx = Math.cos(rotX);
+      const sx = Math.sin(rotX);
+      const y2 = y * cx - z1 * sx;
+      const z2 = z1 * cx + y * sx;
+
+      return { x: x1, y: y2, z: z2 };
+    }
+
+    function project(lat, lon) {
+      const p = rotatePoint(lat, lon);
+      const depth = 1.9 / (2.25 - p.z * .34);
+      return {
+        x: width / 2 + p.x * radius * depth,
+        y: height / 2 - p.y * radius * depth,
+        z: p.z,
+        depth
+      };
+    }
+
+    function drawSphere() {
+      const cx = width / 2;
+      const cy = height / 2;
+      const r = radius;
+      const glow = ctx.createRadialGradient(cx, cy, r * .1, cx, cy, r * 1.35);
+      glow.addColorStop(0, 'rgba(67, 255, 117, .26)');
+      glow.addColorStop(.5, 'rgba(67, 255, 117, .12)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.46, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sphere = ctx.createRadialGradient(cx, cy, r * .08, cx, cy, r);
+      sphere.addColorStop(0, 'rgba(9,28,15,1)');
+      sphere.addColorStop(.48, 'rgba(4,15,8,1)');
+      sphere.addColorStop(.84, 'rgba(1,8,4,1)');
+      sphere.addColorStop(1, 'rgba(0,2,1,1)');
+      ctx.fillStyle = sphere;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(67,255,117,.1)';
+      ctx.lineWidth = .8;
+      for (let i = 1; i <= 4; i += 1) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (1 + i * .055), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      const occluder = ctx.createRadialGradient(cx, cy, r * .12, cx, cy, r);
+      occluder.addColorStop(0, 'rgba(67,255,117,.05)');
+      occluder.addColorStop(.72, 'rgba(1,9,4,.5)');
+      occluder.addColorStop(1, 'rgba(0,0,0,.82)');
+      ctx.fillStyle = occluder;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      drawGrid();
+      drawContinents();
+      drawCases();
+      const shade = ctx.createRadialGradient(cx, cy - r * .08, r * .08, cx, cy, r * 1.02);
+      shade.addColorStop(0, 'rgba(126,255,153,.11)');
+      shade.addColorStop(.66, 'rgba(255,255,255,0)');
+      shade.addColorStop(1, 'rgba(0,0,0,.42)');
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.shadowColor = 'rgba(67,255,117,.56)';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = 'rgba(105,255,145,.74)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawGrid() {
+      ctx.lineWidth = .75;
+      ctx.strokeStyle = 'rgba(105,255,145,.22)';
+      for (let lat = -60; lat <= 60; lat += 20) {
+        drawPolyline(Array.from({ length: 145 }, (_, i) => [-180 + i * 2.5, lat]), false);
+      }
+      for (let lon = -180; lon < 180; lon += 20) {
+        drawPolyline(Array.from({ length: 73 }, (_, i) => [lon, -90 + i * 2.5]), false);
+      }
+    }
+
+    function drawContinents() {
+      ctx.fillStyle = 'rgba(67,255,117,.035)';
+      ctx.strokeStyle = 'rgba(105,255,145,.32)';
+      ctx.lineWidth = 1;
+      continents.forEach((shape) => {
+        const points = shape.map(([lon, lat]) => project(lat, lon));
+        const visiblePoints = points.filter((p) => p.z > FRONT_Z);
+        if (visiblePoints.length < 3) return;
+        ctx.beginPath();
+        visiblePoints.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    function drawPolyline(points, close) {
+      let started = false;
+      ctx.beginPath();
+      points.forEach(([lon, lat]) => {
+        const p = project(lat, lon);
+        if (p.z <= FRONT_Z) {
+          started = false;
+          return;
+        }
+        if (!started) {
+          ctx.moveTo(p.x, p.y);
+          started = true;
+        } else {
+          ctx.lineTo(p.x, p.y);
+        }
+      });
+      if (close) ctx.closePath();
+      ctx.stroke();
+    }
+
+    function drawCases() {
+      projectedCases = cases.map((item, index) => ({ ...project(item.lat, item.lon), item, index }));
+      projectedCases
+        .filter((p) => p.z > FRONT_Z)
+        .sort((a, b) => a.z - b.z)
+        .forEach((p) => {
+          const alpha = Math.max(.18, Math.min(1, (p.z + .18) / 1.08));
+          const base = Math.max(12, p.item.value * .32) * p.depth;
+          const hot = selected === p.index;
+
+          ctx.globalAlpha = alpha;
+          for (let i = 3; i > 0; i -= 1) {
+            ctx.fillStyle = hexToRgba(p.item.color, .055 + i * .04);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, base * (i * 1.28 + (hot ? 1.25 : 0)), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.shadowColor = p.item.color;
+          ctx.shadowBlur = hot ? 22 : 10;
+          ctx.fillStyle = hexToRgba(p.item.color, hot ? 1 : .86);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, base * (hot ? .5 : .32), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = hot ? 'rgba(216,255,226,.86)' : 'rgba(216,255,226,.46)';
+          ctx.lineWidth = hot ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, base * (hot ? .5 : .32), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        });
+    }
+
+    function hexToRgba(hex, alpha) {
+      const raw = hex.replace('#', '');
+      const value = parseInt(raw, 16);
+      const r = (value >> 16) & 255;
+      const g = (value >> 8) & 255;
+      const b = value & 255;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function showCase(index) {
+      const item = cases[index];
+      selected = index;
+      caseFileNo.textContent = `File ${String(index + 1).padStart(2, '0')}`;
+      casePlace.textContent = `${item.city}, ${item.country}`;
+      caseAward.textContent = `${item.festival} / ${item.awardLevel}`;
+      caseTitle.textContent = item.title;
+      caseBrand.textContent = item.brand;
+      caseCampaign.textContent = item.title;
+      caseLaunchYear.textContent = item.launchYear;
+      caseFestival.textContent = item.festival;
+      caseAwardYear.textContent = `${item.year} / ${item.awardLevel}`;
+      caseVideo.innerHTML = item.isDummy
+        ? '<div><strong>Dummy Case</strong><span>placeholder entry for motion recording</span></div>'
+        : `<iframe src="${item.videoUrl}" title="${escapeHtml(item.title)} case study video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+      caseStudyGrid.innerHTML = [
+        ['배경 / 문제점', item.study.problem],
+        ['인사이트', item.study.insight],
+        ['아이디어', item.study.idea],
+        ['익스큐션', item.study.execution]
+      ].map(([label, body]) => (
+        `<div class="study-section"><b>${escapeHtml(label)}</b><span>${escapeHtml(body)}</span></div>`
+      )).join('');
+      caseFieldGrid.innerHTML = [
+        ['브랜드', item.brand, ''],
+        ['광고대행사 / 학교', item.agency, ''],
+        ['캠페인 제목', item.title, ''],
+        ['런칭 년도', item.launchYear, ''],
+        ['수상 광고제', item.festival, ''],
+        ['수상 연도 / 등급', `${item.year} / ${item.awardLevel}`, ''],
+        ['타겟', item.target, ''],
+        ['매체 / 카테고리', item.category, ''],
+        ['브랜드 슬로건', item.slogan, ' wide'],
+        ['브랜드 포지셔닝', item.positioning, ' wide']
+      ].map(([label, value, wide]) => (
+        `<div class="field${wide}"><b>${escapeHtml(label)}</b><span>${escapeHtml(value)}</span></div>`
+      )).join('');
+      caseTagRow.innerHTML = [
+        ...item.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`),
+        `<span class="tag"><a class="source-link" href="${item.sourceUrl}" target="_blank" rel="noreferrer">${escapeHtml(item.sourceName)}</a></span>`
+      ].join('');
+      card.classList.add('visible');
+      closeButton.classList.add('visible');
+      hint.classList.add('fade');
+    }
+
+    function hideCase() {
+      selected = null;
+      card.classList.remove('visible');
+      closeButton.classList.remove('visible');
+      caseVideo.innerHTML = '<div><strong>Case Study Video</strong><span>video embed / thumbnail placeholder</span></div>';
+    }
+
+    function showPage(name) {
+      activePage = name;
+      hideCase();
+      pageViews.forEach((view) => {
+        const isActive = view.id === `page-${name}`;
+        view.classList.toggle('active', isActive);
+        view.setAttribute('aria-hidden', String(!isActive));
+      });
+      compassButtons.forEach((button) => {
+        button.classList.toggle('active', button.dataset.page === name);
+      });
+      hint.classList.toggle('fade', name !== 'globe');
+      if (name === 'discover') window.setTimeout(initDiscover, 40);
+      if (name === 'explore') window.setTimeout(initExplore, 40);
+    }
+
+    function initDiscover() {
+      renderCountryShift(Number(document.getElementById('countryShiftRange')?.value || 2010));
+      renderDiscoverYear(Number(document.getElementById('discoverYearRange')?.value || 2012));
+      renderContext('2008');
+      initNetworkDrag();
+      if (discoverInited) return;
+      discoverInited = true;
+      const shiftRange = document.getElementById('countryShiftRange');
+      if (shiftRange) shiftRange.addEventListener('input', () => renderCountryShift(Number(shiftRange.value)));
+      document.querySelectorAll('.shift-button').forEach((button) => {
+        button.addEventListener('click', () => {
+          const year = Number(button.dataset.shiftYear);
+          if (shiftRange) shiftRange.value = year;
+          renderCountryShift(year);
+        });
+      });
+      const range = document.getElementById('discoverYearRange');
+      if (range) range.addEventListener('input', () => renderDiscoverYear(Number(range.value)));
+      document.querySelectorAll('.context-button').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.context-button').forEach((item) => item.classList.remove('active'));
+          button.classList.add('active');
+          renderContext(button.dataset.context);
+        });
+      });
+    }
+
+    function interpolateShift(values, year) {
+      const points = Object.keys(values).map(Number).sort((a, b) => a - b);
+      const lower = [...points].reverse().find((point) => point <= year) ?? points[0];
+      const upper = points.find((point) => point >= year) ?? points[points.length - 1];
+      if (lower === upper) return values[lower];
+      const progress = (year - lower) / (upper - lower);
+      return values[lower] + (values[upper] - values[lower]) * progress;
+    }
+
+    function renderCountryShift(year) {
+      const label = document.getElementById('shiftYearLabel');
+      const field = document.getElementById('countryShiftField');
+      const caption = document.getElementById('countryShiftCaption');
+      if (!label || !field || !caption) return;
+      label.textContent = year;
+      document.querySelectorAll('.shift-button').forEach((button) => {
+        button.classList.toggle('active', Number(button.dataset.shiftYear) === year);
+      });
+      const counts = cases
+        .filter((item) => item.year <= year)
+        .reduce((acc, item) => {
+          acc[item.country] = (acc[item.country] || 0) + 1;
+          return acc;
+        }, {});
+      const rows = Object.entries(counts)
+        .map(([country, count]) => ({ country, count }))
+        .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country))
+        .slice(0, 8);
+      const maxCount = Math.max(1, ...rows.map((item) => item.count));
+      field.innerHTML = rows.map((item) => (
+        `<div class="shift-row">
+          <span class="shift-country">${escapeHtml(item.country)}</span>
+          <span class="shift-track"><span class="shift-fill" style="--w:${Math.max(6, Math.round(item.count / maxCount * 100))}%"></span></span>
+          <span class="shift-score">${item.count}</span>
+        </div>`
+      )).join('');
+      const total = cases.filter((item) => item.year <= year).length;
+      caption.textContent = `${year}년까지 누적된 ${total}개 수상작 기준. 바의 길이는 해당 시점의 국가별 수상작 개수를 가장 많은 국가에 맞춰 환산한 값입니다.`;
+    }
+
+    function renderDiscoverYear(year) {
+      const label = document.getElementById('discoverYearLabel');
+      const insight = document.getElementById('discoverInsight');
+      const bars = document.getElementById('discoverBars');
+      const keyword = document.getElementById('discoverEraKeyword');
+      if (!label || !insight || !bars || !keyword) return;
+      label.textContent = year;
+      const current = discoverInsights.reduce((best, item) => item[0] <= year ? item : best, discoverInsights[0]);
+      insight.textContent = current[1];
+      const era = discoverEraKeywords.reduce((best, item) => item[0] <= year ? item : best, discoverEraKeywords[0]);
+      keyword.textContent = era[1];
+      const greens = ['#d8ffe2', '#aaffbd', '#78ff98', '#43ff75', '#25de58', '#12aa3d'];
+      bars.innerHTML = timelineLayers.map((layer, index) => {
+        const value = Math.round(interpolateShift(layer.values, year));
+        return (
+          `<div class="bar-item">
+            <div class="discover-bar" data-score="${value}" style="--h:${value}%;--c:${greens[index]}"></div>
+            <div class="bar-label">${escapeHtml(layer.name)}</div>
+            <div class="bar-tooltip"><b>${escapeHtml(layer.name)} · ${value}</b><span>${escapeHtml(layer.note)}</span></div>
+          </div>`
+        );
+      }).join('');
+    }
+
+    function renderContext(key) {
+      const data = contextData[key];
+      if (!data) return;
+      const event = document.getElementById('contextEvent');
+      const body = document.getElementById('contextBody');
+      const tags = document.getElementById('contextTags');
+      const ads = document.getElementById('contextAds');
+      if (!event || !body || !tags || !ads) return;
+      event.textContent = data.event;
+      body.textContent = data.body;
+      tags.innerHTML = data.tags.map(([tag, hot]) => `<span class="context-tag${hot ? ' hot' : ''}">${tag}</span>`).join('');
+      ads.innerHTML = data.ads.map(([type, award, title, meta]) => (
+        `<div class="context-ad"><div class="context-ad-thumb">${type}</div><div><div class="context-ad-award">${award}</div><div class="context-ad-title">${title}</div><div class="context-ad-meta">${meta}</div></div></div>`
+      )).join('');
+    }
+
+    function initExplore() {
+      const main = document.getElementById('exploreMain');
+      const canvasEl = document.getElementById('exploreCanvas');
+      if (!main || !canvasEl) return;
+      const rect = main.getBoundingClientRect();
+      canvasEl.width = Math.max(360, Math.round(rect.width));
+      canvasEl.height = Math.max(430, Math.round(rect.height));
+      if (!exploreInited) {
+        exploreDots = cases.map((item, id) => {
+          const award = item.awardLevel.includes('Titanium') ? 0
+            : item.awardLevel.includes('for Good') ? 1
+              : item.awardLevel.includes('Innovation') ? 3
+                : exploreAwards.findIndex((name) => item.awardLevel.includes(name));
+          const category = exploreCategories.findIndex((name) => item.category.includes(name));
+          const festivalIndex = Math.max(0, festivals.findIndex((festival) => festival.name === item.festival));
+          return {
+            id,
+            caseIndex: id,
+            festivalIndex,
+            award: award < 0 ? 2 : award,
+            year: item.year,
+            category: category < 0 ? 10 : category,
+            x: canvasEl.width / 2,
+            y: canvasEl.height / 2,
+            tx: 0,
+            ty: 0
+          };
+        });
+        canvasEl.addEventListener('mousemove', handleExploreMove);
+        canvasEl.addEventListener('mouseleave', () => {
+          exploreHoverDot = null;
+          const hover = document.getElementById('exploreHover');
+          if (hover) hover.style.opacity = '0';
+        });
+        document.querySelectorAll('.explore-mode').forEach((button) => {
+          button.addEventListener('click', () => {
+            document.querySelectorAll('.explore-mode').forEach((item) => item.classList.remove('active'));
+            button.classList.add('active');
+            positionExplore(button.dataset.exploreMode);
+            updateExploreLegend();
+          });
+        });
+        exploreInited = true;
+      }
+      positionExplore(exploreMode);
+      updateExploreLegend();
+      if (!exploreAnimation) exploreAnimation = requestAnimationFrame(loopExplore);
+    }
+
+    function positionExplore(mode) {
+      exploreMode = mode;
+      const canvasEl = document.getElementById('exploreCanvas');
+      if (!canvasEl) return;
+      const width = canvasEl.width;
+      const height = canvasEl.height;
+      if (mode === 'home') {
+        exploreDots.forEach((dot) => {
+          const center = exploreHomeCenters[dot.festivalIndex % exploreHomeCenters.length];
+          const angle = seededNoise(dot.id * 5) * Math.PI * 2;
+          const distance = Math.sqrt(seededNoise(dot.id * 5 + 1)) * 54;
+          dot.tx = width * center[0] + Math.cos(angle) * distance;
+          dot.ty = height * center[1] + Math.sin(angle) * distance;
+        });
+      } else if (mode === 'year') {
+        const bins = {};
+        exploreDots.forEach((dot) => {
+          const bin = Math.floor((dot.year - 1985) / 5) * 5 + 1985;
+          (bins[bin] = bins[bin] || []).push(dot);
+        });
+        const years = Object.keys(bins).map(Number).sort((a, b) => a - b);
+        const column = (width - 70) / years.length;
+        years.forEach((year, yearIndex) => {
+          bins[year].forEach((dot, dotIndex) => {
+            dot.tx = 42 + yearIndex * column + column / 2 + (seededNoise(dot.id * 3) - .5) * column * .44;
+            dot.ty = height * .5 + (dotIndex - (bins[year].length - 1) / 2) * 28;
+          });
+        });
+      } else if (mode === 'festival') {
+        const bins = festivals.map(() => []);
+        exploreDots.forEach((dot) => bins[dot.festivalIndex].push(dot));
+        const column = (width - 40) / festivals.length;
+        bins.forEach((dots, festivalIndex) => {
+          dots.forEach((dot, dotIndex) => {
+            dot.tx = 20 + festivalIndex * column + column / 2 + (seededNoise(dot.id * 5) - .5) * column * .52;
+            dot.ty = height * .34 + dotIndex * 38;
+          });
+        });
+      } else if (mode === 'category') {
+        const bins = exploreCategories.map(() => []);
+        exploreDots.forEach((dot) => bins[dot.category].push(dot));
+        const column = (width - 40) / exploreCategories.length;
+        bins.forEach((dots, categoryIndex) => {
+          dots.forEach((dot, dotIndex) => {
+            dot.tx = 20 + categoryIndex * column + column / 2 + (seededNoise(dot.id * 7) - .5) * column * .48;
+            dot.ty = height * .52 + (dotIndex - (dots.length - 1) / 2) * 32;
+          });
+        });
+      } else if (mode === 'award') {
+        const bins = exploreAwards.map(() => []);
+        exploreDots.forEach((dot) => bins[dot.award].push(dot));
+        const row = (height - 90) / exploreAwards.length;
+        bins.forEach((dots, awardIndex) => {
+          const column = (width - 70) / dots.length;
+          dots.forEach((dot, dotIndex) => {
+            dot.tx = 40 + dotIndex * column + column / 2;
+            dot.ty = 58 + awardIndex * row + row / 2 + (seededNoise(dot.id * 9) - .5) * row * .36;
+          });
+        });
+      }
+    }
+
+    function updateExploreLegend() {
+      const legend = document.getElementById('exploreLegend');
+      if (!legend) return;
+      const activeFestivalIndexes = [...new Set(exploreDots.map((dot) => dot.festivalIndex))];
+      legend.innerHTML = activeFestivalIndexes.map((index) => {
+        const festival = festivals[index];
+        return (
+        `<div class="explore-legend-item"><span class="explore-legend-dot" style="--c:${festival.color}"></span>${festival.name}</div>`
+        );
+      }).join('');
+    }
+
+    function drawExplore() {
+      const canvasEl = document.getElementById('exploreCanvas');
+      if (!canvasEl) return;
+      document.body.dataset.exploreState = JSON.stringify({
+        mode: exploreMode,
+        dots: exploreDots.length,
+        hover: exploreHoverDot ? exploreHoverDot.id : null
+      });
+      const context = canvasEl.getContext('2d');
+      const width = canvasEl.width;
+      const height = canvasEl.height;
+      context.clearRect(0, 0, width, height);
+      context.strokeStyle = 'rgba(67,255,117,.07)';
+      context.lineWidth = 1;
+      for (let x = 0; x < width; x += 32) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+        context.stroke();
+      }
+      for (let y = 0; y < height; y += 32) {
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+        context.stroke();
+      }
+      drawExploreAxis(context, width, height);
+      [...exploreDots].sort((a, b) => b.award - a.award).forEach((dot) => {
+        const festival = festivals[dot.festivalIndex];
+        const radius = exploreSizes[dot.award];
+        const hovered = exploreHoverDot?.id === dot.id;
+        if (hovered) {
+          context.beginPath();
+          context.arc(dot.x, dot.y, radius + 6, 0, Math.PI * 2);
+          context.strokeStyle = `${festival.color}77`;
+          context.lineWidth = 1;
+          context.stroke();
+        }
+        context.shadowColor = festival.color;
+        context.shadowBlur = hovered ? 16 : 7;
+        context.globalAlpha = hovered ? 1 : dot.award === 0 ? .98 : dot.award === 1 ? .82 : dot.award === 2 ? .62 : .44;
+        context.fillStyle = hovered ? '#d8ffe2' : festival.color;
+        context.beginPath();
+        context.arc(dot.x, dot.y, radius + (hovered ? 1.5 : 0), 0, Math.PI * 2);
+        context.fill();
+        context.shadowBlur = 0;
+        context.globalAlpha = 1;
+      });
+    }
+
+    function drawExploreAxis(context, width, height) {
+      context.fillStyle = 'rgba(216,255,226,.34)';
+      context.font = '10px Inter, sans-serif';
+      context.textAlign = 'center';
+      if (exploreMode === 'year') {
+        [2025].forEach((year, index, arr) => {
+          context.fillText(year, 42 + index * ((width - 70) / arr.length) + ((width - 70) / arr.length) / 2, height - 20);
+        });
+      } else if (exploreMode === 'festival') {
+        const column = (width - 40) / festivals.length;
+        festivals.forEach((festival, index) => {
+          context.fillStyle = `${festival.color}88`;
+          context.fillText(festival.name.split(' ')[0], 20 + index * column + column / 2, height - 20);
+        });
+      } else if (exploreMode === 'category') {
+        const column = (width - 40) / exploreCategories.length;
+        exploreCategories.forEach((category, index) => {
+          context.fillStyle = 'rgba(216,255,226,.4)';
+          context.fillText(category, 20 + index * column + column / 2, height - 20);
+        });
+      } else if (exploreMode === 'award') {
+        const row = (height - 90) / exploreAwards.length;
+        context.textAlign = 'left';
+        exploreAwards.forEach((award, index) => {
+          context.fillStyle = index === 0 ? 'rgba(67,255,117,.78)' : 'rgba(216,255,226,.38)';
+          context.fillText(award, 12, 58 + index * row + row / 2 + 3);
+        });
+      }
+    }
+
+    function loopExplore() {
+      exploreDots.forEach((dot) => {
+        const dx = dot.tx - dot.x;
+        const dy = dot.ty - dot.y;
+        if (Math.abs(dx) + Math.abs(dy) > .25) {
+          dot.x += dx * .11;
+          dot.y += dy * .11;
+        } else {
+          dot.x = dot.tx;
+          dot.y = dot.ty;
+        }
+      });
+      drawExplore();
+      exploreAnimation = requestAnimationFrame(loopExplore);
+    }
+
+    function handleExploreMove(event) {
+      const canvasEl = document.getElementById('exploreCanvas');
+      if (!canvasEl) return;
+      const rect = canvasEl.getBoundingClientRect();
+      const mouseX = (event.clientX - rect.left) * (canvasEl.width / rect.width);
+      const mouseY = (event.clientY - rect.top) * (canvasEl.height / rect.height);
+      let found = null;
+      let bestDistance = Infinity;
+      exploreDots.forEach((dot) => {
+        const distance = Math.hypot(dot.x - mouseX, dot.y - mouseY);
+        if (distance < exploreSizes[dot.award] + 5 && distance < bestDistance) {
+          bestDistance = distance;
+          found = dot;
+        }
+      });
+      if (exploreHoverDot?.id !== found?.id) {
+        exploreHoverDot = found;
+        const hover = document.getElementById('exploreHover');
+        if (found && hover) {
+          const festival = festivals[found.festivalIndex];
+          const item = cases[found.caseIndex];
+          document.getElementById('exploreHoverChip').textContent = `${festival.name} · ${exploreAwards[found.award]}`;
+          document.getElementById('exploreHoverTitle').textContent = item.title;
+          document.getElementById('exploreHoverMeta').textContent = `${found.year} · ${item.brand} · ${item.agency}`;
+          hover.style.opacity = '1';
+        } else if (hover) {
+          hover.style.opacity = '0';
+        }
+      }
+      canvasEl.style.cursor = found ? 'pointer' : 'default';
+    }
+
+    function readPercent(value) {
+      return Number(String(value).replace('%', '')) || 0;
+    }
+
+    function updateNetworkLinks(board = document.querySelector('.network-board')) {
+      if (!board) return;
+      const nodes = {};
+      board.querySelectorAll('.network-node').forEach((node) => {
+        nodes[node.dataset.node] = {
+          x: readPercent(node.style.getPropertyValue('--x')),
+          y: readPercent(node.style.getPropertyValue('--y'))
+        };
+      });
+      board.querySelectorAll('.network-line').forEach((line) => {
+        const from = nodes[line.dataset.from];
+        const to = nodes[line.dataset.to];
+        if (!from || !to) return;
+        line.setAttribute('x1', from.x);
+        line.setAttribute('y1', from.y);
+        line.setAttribute('x2', to.x);
+        line.setAttribute('y2', to.y);
+      });
+    }
+
+    function setGlobeScale(nextScale) {
+      scale = Math.max(MIN_GLOBE_SCALE, Math.min(MAX_GLOBE_SCALE, nextScale));
+      radius = Math.min(width, height) * .43 * scale;
+    }
+
+    function initNetworkDrag() {
+      document.querySelectorAll('.network-board').forEach((board) => updateNetworkLinks(board));
+      document.querySelectorAll('.network-node').forEach((node) => {
+        if (node.dataset.dragReady) return;
+        node.dataset.dragReady = 'true';
+        node.addEventListener('pointerdown', (event) => {
+          event.preventDefault();
+          const board = node.closest('.network-board');
+          if (!board) return;
+          node.classList.add('dragging');
+          node.setPointerCapture(event.pointerId);
+          const moveNode = (moveEvent) => {
+            const rect = board.getBoundingClientRect();
+            const x = Math.max(6, Math.min(94, ((moveEvent.clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(8, Math.min(92, ((moveEvent.clientY - rect.top) / rect.height) * 100));
+            node.style.setProperty('--x', `${x}%`);
+            node.style.setProperty('--y', `${y}%`);
+            updateNetworkLinks(board);
+          };
+          const stopDrag = () => {
+            node.classList.remove('dragging');
+            updateNetworkLinks(board);
+            window.removeEventListener('pointermove', moveNode);
+            window.removeEventListener('pointerup', stopDrag);
+            window.removeEventListener('pointercancel', stopDrag);
+          };
+          moveNode(event);
+          window.addEventListener('pointermove', moveNode);
+          window.addEventListener('pointerup', stopDrag);
+          window.addEventListener('pointercancel', stopDrag);
+        });
+      });
+    }
+
+    function pickCase(x, y) {
+      const candidates = [];
+      projectedCases.forEach((p) => {
+        if (p.z <= FRONT_Z) return;
+        const dx = p.x - x;
+        const dy = p.y - y;
+        const distance = Math.hypot(dx, dy);
+        const base = Math.max(12, p.item.value * .32) * p.depth;
+        const hit = Math.max(24, base * .62);
+        if (distance < hit) candidates.push({ index: p.index, distance });
+      });
+      if (!candidates.length) return;
+      candidates.sort((a, b) => a.distance - b.distance);
+      const key = candidates.map((item) => item.index).join(',');
+      const sameSpot = Math.hypot(pickCycle.x - x, pickCycle.y - y) < 28 && pickCycle.key === key;
+      pickCycle = {
+        x,
+        y,
+        key,
+        index: sameSpot ? (pickCycle.index + 1) % candidates.length : 0
+      };
+      showCase(candidates[pickCycle.index].index);
+    }
+
+    function frame() {
+      if (!dragging) rotY += auto;
+      ctx.clearRect(0, 0, width, height);
+      drawSphere();
+      document.body.dataset.globeState = JSON.stringify({
+        width,
+        height,
+        radius: Math.round(radius),
+        selected,
+        cardVisible: card.classList.contains('visible')
+      });
+      document.body.dataset.globePoints = JSON.stringify(projectedCases.map((p) => ({
+        city: p.item.city,
+        title: p.item.title,
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        z: Number(p.z.toFixed(3)),
+        visible: p.z > FRONT_Z
+      })));
+      requestAnimationFrame(frame);
+    }
+
+    canvas.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      downX = event.clientX;
+      downY = event.clientY;
+      suppressClick = false;
+      canvas.setPointerCapture(event.pointerId);
+      hint.classList.add('fade');
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) suppressClick = true;
+      rotY += dx * .006;
+      rotX = Math.max(-1.1, Math.min(1.1, rotX + dy * .004));
+    });
+
+    canvas.addEventListener('pointerup', (event) => {
+      dragging = false;
+      canvas.releasePointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener('click', (event) => {
+      if (suppressClick) return;
+      pickCase(event.clientX, event.clientY);
+    });
+
+    canvas.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      setGlobeScale(scale * Math.exp(-event.deltaY * .0012));
+      hint.classList.add('fade');
+    }, { passive: false });
+
+    closeButton.addEventListener('click', hideCase);
+    compassToggle.addEventListener('click', () => {
+      const isOpen = !compassNav.classList.contains('open');
+      compassNav.classList.toggle('open', isOpen);
+      compassToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+    compassNav.addEventListener('pointerenter', () => compassNav.classList.add('open'));
+    compassButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        showPage(button.dataset.page);
+        compassNav.classList.remove('open');
+        compassToggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      resize();
+      if (activePage === 'explore') window.setTimeout(initExplore, 40);
+      if (activePage === 'discover') window.setTimeout(updateNetworkLinks, 40);
+    });
+    resize();
+    window.globeDebug = {
+      projected: () => projectedCases.map((p) => ({
+        city: p.item.city,
+        title: p.item.title,
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        z: Number(p.z.toFixed(3))
+      })),
+      centerPixel: () => {
+        const data = ctx.getImageData(Math.floor(width / 2), Math.floor(height / 2), 1, 1).data;
+        return Array.from(data);
+      },
+      state: () => ({
+        width,
+        height,
+        radius: Math.round(radius),
+        selected,
+        cardVisible: card.classList.contains('visible')
+      })
+    };
+    frame();
+  </script>
+</body>
+</html>
